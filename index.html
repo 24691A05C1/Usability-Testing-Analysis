@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>UX Lab — Usability Testing & Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c27;
+    --border: #2a2a3d;
+    --accent: #5dffcb;
+    --accent2: #ff5d8f;
+    --accent3: #ffd95d;
+    --text: #e8e8f0;
+    --muted: #6b6b85;
+    --success: #5dffcb;
+    --warn: #ffd95d;
+    --danger: #ff5d8f;
+    --radius: 12px;
+    --radius-sm: 6px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Grid Noise Overlay ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(93,255,203,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(93,255,203,.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── Shell ── */
+  .shell {
+    position: relative; z-index: 1;
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    grid-template-rows: 60px 1fr;
+    min-height: 100vh;
+  }
+
+  /* ── Top Bar ── */
+  .topbar {
+    grid-column: 1 / -1;
+    background: rgba(19,19,26,.9);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 24px;
+    backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    font-size: 1.1rem; font-weight: 800; letter-spacing: -.02em;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+    animation: pulse 2s ease infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .6; transform: scale(.85); }
+  }
+  .topbar-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .badge { font-family: 'DM Mono', monospace; font-size: .65rem; padding: 3px 8px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+  .badge.live { border-color: var(--accent); color: var(--accent); background: rgba(93,255,203,.07); }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    display: flex; flex-direction: column; gap: 4px;
+    overflow-y: auto;
+  }
+  .nav-section { padding: 16px 20px 6px; font-size: .6rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px; font-size: .85rem; cursor: pointer;
+    color: var(--muted); transition: all .15s; border-left: 2px solid transparent;
+    user-select: none;
+  }
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+  .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(93,255,203,.06); }
+  .nav-icon { font-size: 1rem; width: 20px; text-align: center; }
+  .nav-count { margin-left: auto; font-family: 'DM Mono', monospace; font-size: .65rem; background: var(--surface2); border: 1px solid var(--border); padding: 2px 6px; border-radius: 999px; }
+
+  /* ── Main Content ── */
+  .main {
+    overflow-y: auto;
+    padding: 28px 32px;
+    display: flex; flex-direction: column; gap: 28px;
+  }
+
+  /* ── Page Header ── */
+  .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .page-title { font-size: 1.7rem; font-weight: 800; letter-spacing: -.03em; }
+  .page-sub { color: var(--muted); font-size: .85rem; margin-top: 4px; font-family: 'DM Mono', monospace; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 18px; border-radius: var(--radius-sm);
+    font-family: 'Syne', sans-serif; font-size: .82rem; font-weight: 600;
+    cursor: pointer; border: none; transition: all .15s; white-space: nowrap;
+  }
+  .btn-primary { background: var(--accent); color: #0a0a0f; }
+  .btn-primary:hover { filter: brightness(1.1); box-shadow: 0 0 18px rgba(93,255,203,.3); }
+  .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: rgba(255,93,143,.1); color: var(--danger); border: 1px solid rgba(255,93,143,.3); }
+  .btn-danger:hover { background: rgba(255,93,143,.2); }
+
+  /* ── KPI Cards ── */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+    display: flex; flex-direction: column; gap: 8px;
+    transition: border-color .2s, transform .2s;
+    animation: fadeUp .4s both;
+  }
+  .kpi-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  .kpi-card:nth-child(1) { animation-delay:.05s } .kpi-card:nth-child(2) { animation-delay:.1s }
+  .kpi-card:nth-child(3) { animation-delay:.15s } .kpi-card:nth-child(4) { animation-delay:.2s }
+  .kpi-label { font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .kpi-value { font-size: 2rem; font-weight: 800; letter-spacing: -.04em; }
+  .kpi-value.green { color: var(--accent); } .kpi-value.red { color: var(--danger); } .kpi-value.yellow { color: var(--warn); }
+  .kpi-delta { font-size: .72rem; font-family: 'DM Mono', monospace; }
+  .kpi-delta.up { color: var(--accent); } .kpi-delta.down { color: var(--danger); }
+
+  /* ── Two-col layout ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .three-col { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+
+  /* ── Panel ── */
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    animation: fadeUp .45s both;
+  }
+  .panel-head {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .panel-title { font-weight: 700; font-size: .95rem; }
+  .panel-body { padding: 20px; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); padding: 0 20px; }
+  .tab {
+    padding: 12px 16px; font-size: .82rem; font-weight: 600; cursor: pointer;
+    border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--muted);
+    transition: all .15s;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab:hover:not(.active) { color: var(--text); }
+  .tab-content { display: none; } .tab-content.active { display: block; }
+
+  /* ── Test Plan Table ── */
+  .data-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+  .data-table th {
+    text-align: left; padding: 10px 14px;
+    font-size: .65rem; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--muted); font-family: 'DM Mono', monospace;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td { padding: 12px 14px; border-bottom: 1px solid rgba(42,42,61,.6); vertical-align: top; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(93,255,203,.03); }
+
+  /* ── Status Pills ── */
+  .pill {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    font-size: .65rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; font-family: 'DM Mono', monospace;
+  }
+  .pill-green { background: rgba(93,255,203,.12); color: var(--accent); border: 1px solid rgba(93,255,203,.25); }
+  .pill-yellow { background: rgba(255,217,93,.12); color: var(--warn); border: 1px solid rgba(255,217,93,.25); }
+  .pill-red { background: rgba(255,93,143,.12); color: var(--danger); border: 1px solid rgba(255,93,143,.25); }
+  .pill-blue { background: rgba(93,143,255,.12); color: #8db8ff; border: 1px solid rgba(93,143,255,.25); }
+
+  /* ── Severity Badge ── */
+  .sev { display: inline-flex; align-items: center; gap: 5px; font-size: .72rem; font-family: 'DM Mono', monospace; }
+  .sev-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* ── Progress Bar ── */
+  .prog-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .prog-row { display: flex; align-items: center; gap: 12px; font-size: .78rem; }
+  .prog-label { width: 130px; color: var(--muted); font-family: 'DM Mono', monospace; font-size: .68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prog-bar-wrap { flex: 1; height: 6px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .prog-bar { height: 100%; border-radius: 99px; transition: width 1s cubic-bezier(.4,0,.2,1); }
+  .prog-val { width: 36px; text-align: right; font-family: 'DM Mono', monospace; font-size: .72rem; color: var(--text); }
+
+  /* ── Scenario Cards ── */
+  .scenario-list { display: flex; flex-direction: column; gap: 12px; }
+  .scenario-card {
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 16px; background: var(--surface2);
+    transition: border-color .15s;
+  }
+  .scenario-card:hover { border-color: var(--accent); }
+  .scenario-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .scenario-num { font-family: 'DM Mono', monospace; font-size: .65rem; color: var(--accent); background: rgba(93,255,203,.1); padding: 2px 8px; border-radius: 4px; }
+  .scenario-title { font-weight: 700; font-size: .88rem; }
+  .scenario-desc { font-size: .78rem; color: var(--muted); line-height: 1.55; }
+  .scenario-meta { display: flex; gap: 12px; margin-top: 10px; }
+  .scenario-meta span { font-size: .68rem; font-family: 'DM Mono', monospace; color: var(--muted); }
+
+  /* ── User Recruitment Grid ── */
+  .user-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .user-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+    transition: border-color .15s;
+  }
+  .user-card:hover { border-color: var(--accent); }
+  .user-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; font-weight: 800;
+  }
+  .user-name { font-weight: 700; font-size: .88rem; }
+  .user-role { font-size: .68rem; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .user-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag { font-size: .6rem; padding: 2px 7px; border-radius: 4px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  /* ── Observation Log ── */
+  .obs-list { display: flex; flex-direction: column; gap: 10px; }
+  .obs-item {
+    display: flex; gap: 14px; padding: 14px;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface2); font-size: .8rem;
+  }
+  .obs-time { font-family: 'DM Mono', monospace; font-size: .65rem; color: var(--muted); white-space: nowrap; padding-top: 2px; }
+  .obs-body { flex: 1; }
+  .obs-user { font-size: .65rem; color: var(--accent); font-family: 'DM Mono', monospace; margin-bottom: 4px; }
+  .obs-text { color: var(--text); line-height: 1.5; }
+  .obs-type { margin-top: 6px; }
+
+  /* ── Findings ── */
+  .finding-list { display: flex; flex-direction: column; gap: 14px; }
+  .finding {
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  .finding-head {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+    cursor: pointer; transition: background .15s;
+  }
+  .finding-head:hover { background: rgba(93,255,203,.04); }
+  .finding-id { font-family: 'DM Mono', monospace; font-size: .65rem; color: var(--muted); width: 40px; }
+  .finding-title { flex: 1; font-weight: 600; font-size: .88rem; }
+  .finding-body { padding: 0 16px; max-height: 0; overflow: hidden; transition: max-height .3s ease, padding .3s ease; }
+  .finding.open .finding-body { max-height: 300px; padding: 0 16px 16px; }
+  .finding-chevron { transition: transform .3s; color: var(--muted); }
+  .finding.open .finding-chevron { transform: rotate(180deg); }
+  .finding-detail { font-size: .78rem; color: var(--muted); line-height: 1.6; margin-top: 8px; }
+  .finding-reco { margin-top: 10px; padding: 10px; background: rgba(93,255,203,.05); border-left: 2px solid var(--accent); border-radius: 0 4px 4px 0; font-size: .78rem; }
+  .finding-reco strong { color: var(--accent); display: block; margin-bottom: 3px; font-size: .65rem; letter-spacing: .08em; text-transform: uppercase; font-family: 'DM Mono', monospace; }
+
+  /* ── Chart: Radar-like Metrics ── */
+  .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .metric-item { display: flex; flex-direction: column; gap: 6px; }
+  .metric-name { font-size: .72rem; color: var(--muted); font-family: 'DM Mono', monospace; letter-spacing: .06em; }
+  .metric-score { font-size: 1.4rem; font-weight: 800; }
+  .metric-bar-wrap { height: 4px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .metric-bar { height: 100%; border-radius: 99px; }
+
+  /* ── SUS Score ── */
+  .sus-display {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 24px; gap: 6px;
+  }
+  .sus-score {
+    font-size: 4rem; font-weight: 800; letter-spacing: -.06em;
+    background: linear-gradient(135deg, var(--accent), #5dc8ff);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .sus-label { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .sus-grade { font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+
+  /* ── Recommendation Cards ── */
+  .rec-list { display: flex; flex-direction: column; gap: 10px; }
+  .rec-card {
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 16px; background: var(--surface2);
+    display: flex; gap: 14px; align-items: flex-start;
+  }
+  .rec-num {
+    width: 28px; height: 28px; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; font-size: .75rem; font-weight: 800;
+    flex-shrink: 0;
+  }
+  .rec-body { flex: 1; }
+  .rec-title { font-weight: 700; font-size: .88rem; margin-bottom: 4px; }
+  .rec-desc { font-size: .78rem; color: var(--muted); line-height: 1.5; }
+  .rec-effort { display: inline-block; margin-top: 8px; font-size: .65rem; font-family: 'DM Mono', monospace; padding: 2px 8px; border-radius: 4px; }
+
+  /* ── Form ── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-label { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .form-input, .form-select, .form-textarea {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-family: 'Syne', sans-serif; font-size: .85rem;
+    padding: 10px 12px; transition: border-color .15s; outline: none;
+    width: 100%;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .form-select option { background: var(--surface2); }
+
+  /* ── Rating Stars ── */
+  .stars { display: flex; gap: 4px; cursor: pointer; }
+  .star { font-size: 1.2rem; color: var(--border); transition: color .1s; }
+  .star.lit { color: var(--warn); }
+
+  /* ── Session Timeline ── */
+  .timeline { position: relative; padding-left: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .timeline::before { content:''; position:absolute; left:7px; top:0; bottom:0; width:2px; background:var(--border); border-radius:99px; }
+  .tl-item { position: relative; }
+  .tl-dot {
+    position: absolute; left: -24px; top: 4px;
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid var(--bg);
+  }
+  .tl-time { font-family: 'DM Mono', monospace; font-size: .65rem; color: var(--muted); margin-bottom: 3px; }
+  .tl-text { font-size: .8rem; color: var(--text); }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  /* ── Modal ── */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(10,10,15,.8);
+    backdrop-filter: blur(6px); z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .modal-backdrop.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); width: 560px; max-width: 95vw;
+    max-height: 85vh; overflow-y: auto;
+    transform: scale(.95) translateY(10px);
+    transition: transform .2s;
+  }
+  .modal-backdrop.open .modal { transform: scale(1) translateY(0); }
+  .modal-head { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-head h3 { font-size: 1rem; font-weight: 700; }
+  .modal-body { padding: 24px; }
+  .modal-foot { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+  .close-btn { background: none; border: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; line-height: 1; padding: 4px; }
+  .close-btn:hover { color: var(--text); }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 300;
+    background: var(--surface2); border: 1px solid var(--accent);
+    border-radius: var(--radius-sm); padding: 14px 20px;
+    font-size: .82rem; display: flex; align-items: center; gap: 10px;
+    transform: translateY(80px); opacity: 0;
+    transition: all .3s cubic-bezier(.4,0,.2,1);
+    max-width: 340px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-icon { color: var(--accent); font-size: 1.1rem; }
+
+  /* ── Empty State ── */
+  .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .empty-text { font-size: .85rem; }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; grid-template-rows: 60px auto 1fr; }
+    .sidebar { display: none; }
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .two-col, .three-col, .user-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="logo">
+      <div class="logo-dot"></div>
+      UX Lab
+    </div>
+    <span class="badge">v2.4.0</span>
+    <span class="badge live">● Live Session</span>
+    <div class="topbar-right">
+      <button class="btn btn-outline" onclick="openModal('newSession')">+ New Session</button>
+      <button class="btn btn-primary" onclick="exportReport()">⬇ Export Report</button>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="nav-section">Testing</div>
+    <div class="nav-item active" onclick="switchTab('dashboard')">
+      <span class="nav-icon">◉</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="switchTab('plan')">
+      <span class="nav-icon">📋</span> Test Plans
+      <span class="nav-count">3</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('scenarios')">
+      <span class="nav-icon">🎯</span> Scenarios
+      <span class="nav-count">8</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('users')">
+      <span class="nav-icon">👥</span> Participants
+      <span class="nav-count">12</span>
+    </div>
+    <div class="nav-section">Analysis</div>
+    <div class="nav-item" onclick="switchTab('observations')">
+      <span class="nav-icon">🔍</span> Observations
+      <span class="nav-count">34</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('findings')">
+      <span class="nav-icon">⚡</span> Findings
+      <span class="nav-count">11</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('metrics')">
+      <span class="nav-icon">📊</span> Metrics
+    </div>
+    <div class="nav-section">Output</div>
+    <div class="nav-item" onclick="switchTab('recommendations')">
+      <span class="nav-icon">✨</span> Recommendations
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main class="main" id="mainContent">
+
+    <!-- ════ DASHBOARD ════ -->
+    <div id="tab-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-sub">Usability Testing Overview · Sprint 4 · Mobile Banking App</div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">SUS Score</div>
+          <div class="kpi-value green">74.2</div>
+          <div class="kpi-delta up">▲ +6.8 vs last sprint</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Task Success Rate</div>
+          <div class="kpi-value green">81%</div>
+          <div class="kpi-delta up">▲ +12% improvement</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Avg. Task Time</div>
+          <div class="kpi-value yellow">3m 42s</div>
+          <div class="kpi-delta down">▼ 18s slower than target</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Error Rate</div>
+          <div class="kpi-value red">14%</div>
+          <div class="kpi-delta up">▲ down from 22%</div>
+        </div>
+      </div>
+
+      <div class="three-col">
+        <div class="panel" style="animation-delay:.2s">
+          <div class="panel-head">
+            <span class="panel-title">Task Completion by Scenario</span>
+            <span class="badge">8 scenarios</span>
+          </div>
+          <div class="panel-body">
+            <div class="prog-wrap">
+              <div class="prog-row">
+                <span class="prog-label">Onboarding</span>
+                <div class="prog-bar-wrap"><div class="prog-bar" style="width:94%;background:var(--accent)"></div></div>
+                <span class="prog-val">94%</span>
+              </div>
+              <div class="prog-row">
+                <span class="prog-label">Send Money</span>
+                <div class="prog-bar-wrap"><div class="prog-bar" style="width:88%;background:var(--accent)"></div></div>
+                <span class="prog-val">88%</span>
+              </div>
+              <div class="prog-row">
+                <span class="prog-label">View Statements</span>
+                <div class="prog-bar-wrap"><div class="prog-bar" style="width:79%;background:var(--warn)"></div></div>
+                <span class="prog-val">79%</span>
+              </div>
+              <div class="prog-row">
+                <span class="prog-label">Bill Payment</span>
+                <div class="prog-bar-wrap"><div class="prog-bar" style="width:75%;background:var(--warn)"></div></div>
+                <span class="prog-val">75%</span>
+              </div>
+              <div class="prog-row">
+                <span class="prog-label">Dispute a Charge</span>
+                <div class="prog-bar-wrap"><div class="prog-bar" style="width:52%;background:var(--danger)"></div></div>
+                <span class="prog-val">52%</span>
+              </div>
+              <div class="prog-row">
+                <span class="prog-label">Loan Application</span>
+                <div class="prog-bar-wrap"><div class="prog-bar" style="width:61%;background:var(--danger)"></div></div>
+                <span class="prog-val">61%</span>
+              </div>
+              <div class="prog-row">
+                <span class="prog-label">Card Controls</span>
+                <div class="prog-bar-wrap"><div class="prog-bar" style="width:83%;background:var(--accent)"></div></div>
+                <span class="prog-val">83%</span>
+              </div>
+              <div class="prog-row">
+                <span class="prog-label">Savings Goals</span>
+                <div class="prog-bar-wrap"><div class="prog-bar" style="width:91%;background:var(--accent)"></div></div>
+                <span class="prog-val">91%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <div class="panel" style="animation-delay:.25s">
+            <div class="panel-head">
+              <span class="panel-title">SUS Score</span>
+            </div>
+            <div class="sus-display">
+              <div class="sus-score">74.2</div>
+              <div class="sus-grade">Good</div>
+              <div class="sus-label">System Usability Scale</div>
+            </div>
+          </div>
+          <div class="panel" style="animation-delay:.3s">
+            <div class="panel-head"><span class="panel-title">Session Status</span></div>
+            <div class="panel-body">
+              <div class="timeline">
+                <div class="tl-item">
+                  <div class="tl-dot" style="background:var(--accent)"></div>
+                  <div class="tl-time">Jun 02 · 09:15</div>
+                  <div class="tl-text">Session #12 completed — User P12</div>
+                </div>
+                <div class="tl-item">
+                  <div class="tl-dot" style="background:var(--warn)"></div>
+                  <div class="tl-time">Jun 02 · 11:00</div>
+                  <div class="tl-text">Session #13 scheduled — User P13</div>
+                </div>
+                <div class="tl-item">
+                  <div class="tl-dot" style="background:var(--border)"></div>
+                  <div class="tl-time">Jun 03 · 14:00</div>
+                  <div class="tl-text">Analysis review meeting</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ TEST PLAN ════ -->
+    <div id="tab-plan" style="display:none">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Test Plans</div>
+          <div class="page-sub">Structured plans for each usability testing round</div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('newPlan')">+ New Plan</button>
+      </div>
+
+      <div class="panel">
+        <div class="tabs" id="planTabs">
+          <div class="tab active" onclick="switchPlanTab(0)">Sprint 4 — Mobile Banking</div>
+          <div class="tab" onclick="switchPlanTab(1)">Sprint 3 — Archive</div>
+          <div class="tab" onclick="switchPlanTab(2)">Sprint 2 — Archive</div>
+        </div>
+        <div class="panel-body">
+          <div class="tab-content active" id="plan-0">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Field</th><th>Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem">Objective</td><td>Evaluate usability of redesigned transaction flow and new dispute resolution feature</td></tr>
+                <tr><td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem">Methodology</td><td>Moderated think-aloud protocol, remote & in-person hybrid</td></tr>
+                <tr><td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem">Participants</td><td>12 participants (6 existing users, 4 new users, 2 low-tech literacy)</td></tr>
+                <tr><td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem">Duration</td><td>60 minutes per session + 10 min debrief</td></tr>
+                <tr><td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem">Metrics</td><td>Task success rate, time-on-task, error rate, SUS score, NPS</td></tr>
+                <tr><td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem">Environment</td><td>iOS 17 (iPhone 14 Pro), Android 14 (Pixel 7)</td></tr>
+                <tr><td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem">Status</td><td><span class="pill pill-green">Active</span></td></tr>
+                <tr><td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem">Dates</td><td>May 28 – Jun 10, 2026</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="tab-content" id="plan-1">
+            <div class="empty"><div class="empty-icon">📦</div><div class="empty-text">Sprint 3 archived — view read-only report</div></div>
+          </div>
+          <div class="tab-content" id="plan-2">
+            <div class="empty"><div class="empty-icon">📦</div><div class="empty-text">Sprint 2 archived — view read-only report</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ SCENARIOS ════ -->
+    <div id="tab-scenarios" style="display:none">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Test Scenarios</div>
+          <div class="page-sub">8 task scenarios across 4 priority areas</div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('newScenario')">+ Add Scenario</button>
+      </div>
+      <div class="scenario-list" id="scenarioList"></div>
+    </div>
+
+    <!-- ════ PARTICIPANTS ════ -->
+    <div id="tab-users" style="display:none">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Participants</div>
+          <div class="page-sub">Recruited user panel for Sprint 4</div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('newUser')">+ Recruit User</button>
+      </div>
+      <div class="user-grid" id="userGrid"></div>
+    </div>
+
+    <!-- ════ OBSERVATIONS ════ -->
+    <div id="tab-observations" style="display:none">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Observations</div>
+          <div class="page-sub">Live session notes and recorded feedback</div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('newObs')">+ Log Observation</button>
+      </div>
+      <div class="obs-list" id="obsList"></div>
+    </div>
+
+    <!-- ════ FINDINGS ════ -->
+    <div id="tab-findings" style="display:none">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Findings</div>
+          <div class="page-sub">11 issues identified — click to expand</div>
+        </div>
+      </div>
+      <div class="finding-list" id="findingList"></div>
+    </div>
+
+    <!-- ════ METRICS ════ -->
+    <div id="tab-metrics" style="display:none">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Usability Metrics</div>
+          <div class="page-sub">Quantitative analysis across all 12 sessions</div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Heuristic Evaluation Scores</span></div>
+          <div class="panel-body">
+            <div class="metrics-grid" id="heuristicGrid"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">SUS Questionnaire Breakdown</span></div>
+          <div class="panel-body">
+            <div class="prog-wrap" id="susBreakdown"></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:0">
+        <div class="panel-head"><span class="panel-title">Participant NPS Scores</span></div>
+        <div class="panel-body">
+          <div class="prog-wrap" id="npsBreakdown"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ RECOMMENDATIONS ════ -->
+    <div id="tab-recommendations" style="display:none">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Design Recommendations</div>
+          <div class="page-sub">Prioritized improvements based on findings</div>
+        </div>
+      </div>
+      <div class="rec-list" id="recList"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ── Modals ── -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modalBox">
+    <div class="modal-head">
+      <h3 id="modalTitle">Modal</h3>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span class="toast-icon">✓</span>
+  <span id="toastMsg">Saved successfully</span>
+</div>
+
+<script>
+// ── Data ──
+const scenarios = [
+  { id:'S01', title:'Account Onboarding', desc:'User sets up a new account from scratch, verifying identity and linking a bank account.', area:'Onboarding', duration:'12 min', priority:'High' },
+  { id:'S02', title:'Send Money to Contact', desc:'User transfers $150 to an existing contact using the quick-send flow.', area:'Transactions', duration:'5 min', priority:'High' },
+  { id:'S03', title:'View Monthly Statement', desc:'User navigates to and downloads their March 2026 statement as a PDF.', area:'Statements', duration:'4 min', priority:'Medium' },
+  { id:'S04', title:'Pay a Bill', desc:'User adds a new biller and schedules a one-time $320 payment.', area:'Payments', duration:'7 min', priority:'High' },
+  { id:'S05', title:'Dispute a Transaction', desc:'User locates a suspicious charge and initiates a formal dispute.', area:'Support', duration:'10 min', priority:'Critical' },
+  { id:'S06', title:'Apply for Personal Loan', desc:'User completes the in-app loan application for $5,000.', area:'Lending', duration:'15 min', priority:'Medium' },
+  { id:'S07', title:'Freeze / Unfreeze Card', desc:'User temporarily freezes their debit card then restores it.', area:'Card Controls', duration:'3 min', priority:'Medium' },
+  { id:'S08', title:'Create Savings Goal', desc:'User creates a "Vacation 2027" savings goal with a target amount and auto-transfer.', area:'Savings', duration:'6 min', priority:'Low' },
+];
+
+const users = [
+  { id:'P01', name:'Alex Kim', role:'Existing User', tech:'High', avatar:'AK', color:'#5dffcb', tags:['iOS','Power User','28-35'] },
+  { id:'P02', name:'Marta López', role:'New User', tech:'Medium', avatar:'ML', color:'#ff5d8f', tags:['Android','First-time','36-45'] },
+  { id:'P03', name:'James Ofor', role:'Existing User', tech:'High', avatar:'JO', color:'#ffd95d', tags:['iOS','Frequent Txn','22-27'] },
+  { id:'P04', name:'Priya Singh', role:'New User', tech:'Low', avatar:'PS', color:'#8db8ff', tags:['Android','Low-tech','55-64'] },
+  { id:'P05', name:'Dana Wells', role:'Existing User', tech:'Medium', avatar:'DW', color:'#5dffcb', tags:['iOS','Occasional','46-54'] },
+  { id:'P06', name:'Tom Raines', role:'New User', tech:'Low', avatar:'TR', color:'#ff5d8f', tags:['Android','Low-tech','65+'] },
+  { id:'P07', name:'Chloe Park', role:'Existing User', tech:'High', avatar:'CP', color:'#ffd95d', tags:['iOS','Daily User','18-22'] },
+  { id:'P08', name:'Samira Hassan', role:'Existing User', tech:'Medium', avatar:'SH', color:'#8db8ff', tags:['Android','Moderate','28-35'] },
+  { id:'P09', name:'Ethan Cruz', role:'New User', tech:'Medium', avatar:'EC', color:'#5dffcb', tags:['iOS','Tech-savvy','22-27'] },
+  { id:'P10', name:'Anika Bose', role:'Existing User', tech:'High', avatar:'AB', color:'#ff5d8f', tags:['Android','Power User','36-45'] },
+  { id:'P11', name:'Leo Fischer', role:'New User', tech:'Low', avatar:'LF', color:'#ffd95d', tags:['iOS','Low-tech','55-64'] },
+  { id:'P12', name:'Zara Ahmed', role:'Existing User', tech:'Medium', avatar:'ZA', color:'#8db8ff', tags:['Android','Moderate','46-54'] },
+];
+
+const observations = [
+  { time:'09:22', user:'P01', text:'Struggled to locate the "Send Money" button on the home screen — looked in the top nav first.', type:'Navigation', sev:'medium' },
+  { time:'09:35', user:'P02', text:'Gave up on bill payment after 3 failed attempts; said "I can\'t find where to add a new payee."', type:'Error', sev:'critical' },
+  { time:'09:47', user:'P03', text:'Completed money transfer in 2m 10s — fastest observed. Used search bar shortcut naturally.', type:'Success', sev:'positive' },
+  { time:'10:05', user:'P04', text:'Font size too small on statement page. Had to zoom in on device. "My eyes aren\'t what they were."', type:'Accessibility', sev:'high' },
+  { time:'10:18', user:'P05', text:'Hesitated on loan application — unsure what "APR" meant. Wanted a tooltip or explanation.', type:'Comprehension', sev:'medium' },
+  { time:'10:30', user:'P06', text:'Could not find dispute feature at all. Looked in profile, then settings. Never found correct path.', type:'Findability', sev:'critical' },
+  { time:'10:44', user:'P07', text:'Loved the new savings goal animation — "Oh that\'s satisfying!" Completed in 3m 20s.', type:'Delight', sev:'positive' },
+  { time:'11:00', user:'P08', text:'Card freeze toggle was unclear — didn\'t know if ON meant frozen or unfrozen.', type:'Clarity', sev:'high' },
+];
+
+const findings = [
+  { id:'F01', sev:'critical', title:'Dispute transaction feature is unfindable', detail:'8/12 participants could not locate the dispute flow. The entry point is buried 4 levels deep (Account → History → Transaction → More → Dispute), with no search support or surface-level affordance.', reco:'Add "Dispute" as a swipe action on transaction list items and include it in the help search index.' },
+  { id:'F02', sev:'critical', title:'Bill payment "Add Payee" flow breaks on Android', detail:'3/6 Android users encountered a crash when tapping "Confirm New Payee" with a pre-filled name. iOS users were unaffected.', reco:'File P1 bug with Android engineering. Add automated regression test for this path.' },
+  { id:'F03', sev:'high', title:'Card freeze toggle state is ambiguous', detail:'6/12 participants were unsure whether the toggle ON position meant the card was frozen or active. Standard affordance expectations conflict with current implementation.', reco:'Replace toggle with explicit "Freeze Card" / "Card is Frozen — Tap to Unfreeze" labeled button states.' },
+  { id:'F04', sev:'high', title:'Accessibility: statement text too small', detail:'All participants over 50 struggled with the 11px font size on the statement summary page. Two used device zoom to read content.', reco:'Increase minimum font size to 14px on statement page. Respect system-level dynamic type settings.' },
+  { id:'F05', sev:'medium', title:'Send Money button not prominent enough on home', detail:'5/12 users initially looked in the navigation bar rather than the circular action button in the center. The CTA lacks sufficient visual hierarchy.', reco:'Increase button size, add label below icon, and consider moving to bottom persistent action bar.' },
+  { id:'F06', sev:'medium', title:'Financial jargon on loan page causes hesitation', detail:'Terms like APR, amortization, and origination fee caused 7/12 users to pause significantly. 3 considered abandoning the flow.', reco:'Add inline tooltip icons (?) next to each term with plain-language explanations.' },
+  { id:'F07', sev:'low', title:'Statement download confirmation is missing', detail:'After downloading a PDF, there is no confirmation or progress indicator. 4 users tapped the button multiple times thinking nothing happened.', reco:'Add a brief "Downloading..." animation and a toast notification upon completion.' },
+];
+
+const heuristics = [
+  { name:'Visibility of System Status', score:72, color:'#5dffcb' },
+  { name:'Match Real World', score:81, color:'#5dffcb' },
+  { name:'User Control & Freedom', score:63, color:'#ffd95d' },
+  { name:'Consistency & Standards', score:77, color:'#5dffcb' },
+  { name:'Error Prevention', score:54, color:'#ff5d8f' },
+  { name:'Recognition over Recall', score:68, color:'#ffd95d' },
+  { name:'Flexibility & Efficiency', score:71, color:'#ffd95d' },
+  { name:'Aesthetic & Minimalist', score:85, color:'#5dffcb' },
+  { name:'Error Recovery', score:49, color:'#ff5d8f' },
+  { name:'Help & Documentation', score:57, color:'#ff5d8f' },
+];
+
+const susItems = [
+  { q:'I think I would use this frequently', score:3.8 },
+  { q:'Unnecessarily complex', score:2.4 },
+  { q:'Easy to use', score:3.7 },
+  { q:'Needed technical support', score:2.1 },
+  { q:'Well integrated functions', score:3.5 },
+  { q:'Too much inconsistency', score:2.6 },
+  { q:'Most people learn quickly', score:3.9 },
+  { q:'Very cumbersome to use', score:2.2 },
+  { q:'Felt confident using it', score:3.6 },
+  { q:'Needed to learn a lot before use', score:2.0 },
+];
+
+const recommendations = [
+  { num:1, title:'Redesign Dispute Transaction Entry Point', desc:'Surface dispute action via long-press / swipe on transaction items. Add to help search index. Reduce navigation depth from 4 levels to 1.', effort:'Medium', priority:'critical', color:'#ff5d8f' },
+  { num:2, title:'Fix Android Bill Payment Crash (P1 Bug)', desc:'File emergency bug report, add automated regression test, and patch in hotfix release 2.4.1.', effort:'Low', priority:'critical', color:'#ff5d8f' },
+  { num:3, title:'Redesign Card Freeze Toggle', desc:'Replace ambiguous toggle with dual-state labeled buttons with clear status messaging and iconography.', effort:'Low', priority:'high', color:'#ffd95d' },
+  { num:4, title:'Accessibility Audit — Text Size & Dynamic Type', desc:'Audit all screens for WCAG AA compliance. Enable Dynamic Type support across iOS and Android.', effort:'High', priority:'high', color:'#ffd95d' },
+  { num:5, title:'Improve Home Screen CTA Hierarchy', desc:'Enlarge primary "Send" action button, add persistent label, and move to bottom action bar for thumb-reachability.', effort:'Medium', priority:'medium', color:'#8db8ff' },
+  { num:6, title:'Add Financial Jargon Tooltips', desc:'Implement inline (?) tooltip system across Lending, Savings, and Statements features with plain-language definitions.', effort:'Medium', priority:'medium', color:'#8db8ff' },
+  { num:7, title:'Download Confirmation Feedback', desc:'Add loading state animation and completion toast when downloading statements or documents.', effort:'Low', priority:'low', color:'#5dffcb' },
+];
+
+// ── Render ──
+function renderScenarios() {
+  const el = document.getElementById('scenarioList');
+  el.innerHTML = scenarios.map(s => `
+    <div class="scenario-card">
+      <div class="scenario-top">
+        <span class="scenario-num">${s.id}</span>
+        <span class="scenario-title">${s.title}</span>
+        <span class="pill ${s.priority==='Critical'?'pill-red':s.priority==='High'?'pill-yellow':s.priority==='Medium'?'pill-blue':'pill-green'}" style="margin-left:auto">${s.priority}</span>
+      </div>
+      <div class="scenario-desc">${s.desc}</div>
+      <div class="scenario-meta">
+        <span>⏱ ${s.duration}</span>
+        <span>📁 ${s.area}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderUsers() {
+  const el = document.getElementById('userGrid');
+  el.innerHTML = users.map(u => `
+    <div class="user-card">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="user-avatar" style="background:${u.color}22;color:${u.color}">${u.avatar}</div>
+        <div>
+          <div class="user-name">${u.name}</div>
+          <div class="user-role">${u.id} · ${u.role}</div>
+        </div>
+        <span class="pill ${u.tech==='High'?'pill-green':u.tech==='Medium'?'pill-yellow':'pill-red'}" style="margin-left:auto">${u.tech}</span>
+      </div>
+      <div class="user-tags">${u.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+    </div>
+  `).join('');
+}
+
+function renderObservations() {
+  const el = document.getElementById('obsList');
+  el.innerHTML = observations.map(o => `
+    <div class="obs-item">
+      <div class="obs-time">${o.time}</div>
+      <div class="obs-body">
+        <div class="obs-user">${o.user} · ${o.type}</div>
+        <div class="obs-text">${o.text}</div>
+        <div class="obs-type">
+          <span class="sev">
+            <span class="sev-dot" style="background:${o.sev==='critical'?'var(--danger)':o.sev==='high'?'var(--warn)':o.sev==='positive'?'var(--accent)':'#8db8ff'}"></span>
+            ${o.sev.charAt(0).toUpperCase()+o.sev.slice(1)}
+          </span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderFindings() {
+  const el = document.getElementById('findingList');
+  el.innerHTML = findings.map(f => `
+    <div class="finding" onclick="toggleFinding(this)">
+      <div class="finding-head">
+        <span class="finding-id">${f.id}</span>
+        <span class="finding-title">${f.title}</span>
+        <span class="pill ${f.sev==='critical'?'pill-red':f.sev==='high'?'pill-yellow':f.sev==='medium'?'pill-blue':'pill-green'}">${f.sev}</span>
+        <span class="finding-chevron">▾</span>
+      </div>
+      <div class="finding-body">
+        <div class="finding-detail">${f.detail}</div>
+        <div class="finding-reco"><strong>Recommendation</strong>${f.reco}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderHeuristics() {
+  const el = document.getElementById('heuristicGrid');
+  el.innerHTML = heuristics.map(h => `
+    <div class="metric-item">
+      <div class="metric-name">${h.name}</div>
+      <div class="metric-score" style="color:${h.color}">${h.score}</div>
+      <div class="metric-bar-wrap"><div class="metric-bar" style="width:${h.score}%;background:${h.color}"></div></div>
+    </div>
+  `).join('');
+}
+
+function renderSUS() {
+  const el = document.getElementById('susBreakdown');
+  el.innerHTML = susItems.map(s => `
+    <div class="prog-row">
+      <span class="prog-label" style="width:220px;font-size:.68rem">${s.q}</span>
+      <div class="prog-bar-wrap"><div class="prog-bar" style="width:${s.score/5*100}%;background:var(--accent)"></div></div>
+      <span class="prog-val">${s.score}/5</span>
+    </div>
+  `).join('');
+}
+
+function renderNPS() {
+  const el = document.getElementById('npsBreakdown');
+  const data = users.map((u,i) => ({ name:u.name, score:[8,9,7,6,9,5,10,8,7,9,6,8][i] }));
+  el.innerHTML = data.map(d => `
+    <div class="prog-row">
+      <span class="prog-label">${d.name}</span>
+      <div class="prog-bar-wrap"><div class="prog-bar" style="width:${d.score/10*100}%;background:${d.score>=9?'var(--accent)':d.score>=7?'var(--warn)':'var(--danger)'}"></div></div>
+      <span class="prog-val">${d.score}/10</span>
+    </div>
+  `).join('');
+}
+
+function renderRecs() {
+  const el = document.getElementById('recList');
+  el.innerHTML = recommendations.map(r => `
+    <div class="rec-card">
+      <div class="rec-num" style="background:${r.color}22;color:${r.color}">${r.num}</div>
+      <div class="rec-body">
+        <div class="rec-title">${r.title}
+          <span class="pill ${r.priority==='critical'?'pill-red':r.priority==='high'?'pill-yellow':r.priority==='medium'?'pill-blue':'pill-green'}" style="margin-left:8px">${r.priority}</span>
+        </div>
+        <div class="rec-desc">${r.desc}</div>
+        <span class="rec-effort" style="background:var(--surface);border:1px solid var(--border);color:var(--muted)">Effort: ${r.effort}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Navigation ──
+function switchTab(name) {
+  document.querySelectorAll('[id^="tab-"]').forEach(el => el.style.display='none');
+  document.getElementById('tab-'+name).style.display='block';
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+function switchPlanTab(idx) {
+  document.querySelectorAll('#planTabs .tab').forEach((t,i) => t.classList.toggle('active', i===idx));
+  document.querySelectorAll('[id^="plan-"]').forEach((t,i) => t.classList.toggle('active', i===idx));
+}
+
+function toggleFinding(el) { el.classList.toggle('open'); }
+
+// ── Modals ──
+const modalDefs = {
+  newSession: {
+    title: 'Schedule New Session',
+    body: `<div class="form-grid">
+      <div class="form-group"><label class="form-label">Participant ID</label><input class="form-input" placeholder="P13" /></div>
+      <div class="form-group"><label class="form-label">Session Date</label><input class="form-input" type="date" /></div>
+      <div class="form-group"><label class="form-label">Start Time</label><input class="form-input" type="time" /></div>
+      <div class="form-group"><label class="form-label">Modality</label><select class="form-select"><option>Remote (video call)</option><option>In-person</option><option>Unmoderated</option></select></div>
+      <div class="form-group full"><label class="form-label">Pre-session Notes</label><textarea class="form-textarea" placeholder="Any special instructions or accommodations..."></textarea></div>
+    </div>`
+  },
+  newObs: {
+    title: 'Log Observation',
+    body: `<div class="form-grid">
+      <div class="form-group"><label class="form-label">Participant</label><select class="form-select">${users.map(u=>`<option>${u.id} — ${u.name}</option>`).join('')}</select></div>
+      <div class="form-group"><label class="form-label">Type</label><select class="form-select"><option>Navigation</option><option>Error</option><option>Success</option><option>Accessibility</option><option>Comprehension</option><option>Findability</option><option>Delight</option></select></div>
+      <div class="form-group"><label class="form-label">Severity</label><select class="form-select"><option>Critical</option><option>High</option><option>Medium</option><option>Low</option><option>Positive</option></select></div>
+      <div class="form-group"><label class="form-label">Scenario</label><select class="form-select">${scenarios.map(s=>`<option>${s.id} — ${s.title}</option>`).join('')}</select></div>
+      <div class="form-group full"><label class="form-label">Observation Notes</label><textarea class="form-textarea" placeholder="Describe what happened in detail..."></textarea></div>
+    </div>`
+  },
+  newScenario: {
+    title: 'Add Test Scenario',
+    body: `<div class="form-grid">
+      <div class="form-group"><label class="form-label">Scenario Title</label><input class="form-input" placeholder="e.g. Reset Password" /></div>
+      <div class="form-group"><label class="form-label">Priority</label><select class="form-select"><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></div>
+      <div class="form-group"><label class="form-label">Feature Area</label><input class="form-input" placeholder="e.g. Authentication" /></div>
+      <div class="form-group"><label class="form-label">Est. Duration</label><input class="form-input" placeholder="e.g. 5 min" /></div>
+      <div class="form-group full"><label class="form-label">Task Description</label><textarea class="form-textarea" placeholder="Write the scenario as given to the participant..."></textarea></div>
+    </div>`
+  },
+  newUser: {
+    title: 'Recruit Participant',
+    body: `<div class="form-grid">
+      <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" placeholder="Name" /></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" placeholder="email@example.com" /></div>
+      <div class="form-group"><label class="form-label">User Type</label><select class="form-select"><option>Existing User</option><option>New User</option></select></div>
+      <div class="form-group"><label class="form-label">Tech Literacy</label><select class="form-select"><option>High</option><option>Medium</option><option>Low</option></select></div>
+      <div class="form-group"><label class="form-label">Device</label><select class="form-select"><option>iOS</option><option>Android</option></select></div>
+      <div class="form-group"><label class="form-label">Age Group</label><select class="form-select"><option>18-22</option><option>22-27</option><option>28-35</option><option>36-45</option><option>46-54</option><option>55-64</option><option>65+</option></select></div>
+    </div>`
+  },
+  newPlan: {
+    title: 'New Test Plan',
+    body: `<div class="form-grid">
+      <div class="form-group full"><label class="form-label">Plan Name</label><input class="form-input" placeholder="e.g. Sprint 5 — Checkout Redesign" /></div>
+      <div class="form-group full"><label class="form-label">Objective</label><textarea class="form-textarea" placeholder="What are you trying to learn from this round of testing?"></textarea></div>
+      <div class="form-group"><label class="form-label">Start Date</label><input class="form-input" type="date" /></div>
+      <div class="form-group"><label class="form-label">End Date</label><input class="form-input" type="date" /></div>
+      <div class="form-group"><label class="form-label">Methodology</label><select class="form-select"><option>Moderated Think-Aloud</option><option>Unmoderated Remote</option><option>Guerrilla Testing</option><option>A/B Testing</option></select></div>
+      <div class="form-group"><label class="form-label">Target Participants</label><input class="form-input" type="number" placeholder="8" /></div>
+    </div>`
+  }
+};
+
+function openModal(type) {
+  const def = modalDefs[type];
+  if (!def) return;
+  document.getElementById('modalTitle').textContent = def.title;
+  document.getElementById('modalBody').innerHTML = def.body;
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalBackdrop').classList.remove('open');
+}
+
+function saveModal() {
+  closeModal();
+  showToast('Saved successfully');
+}
+
+document.getElementById('modalBackdrop').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── Toast ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function exportReport() {
+  showToast('Report exported as PDF — check Downloads');
+}
+
+// ── Init ──
+renderScenarios();
+renderUsers();
+renderObservations();
+renderFindings();
+renderHeuristics();
+renderSUS();
+renderNPS();
+renderRecs();
+</script>
+</body>
+</html>
